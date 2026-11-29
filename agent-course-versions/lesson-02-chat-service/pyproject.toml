@@ -1,0 +1,9 @@
+[project]
+name = "lesson-02-chat-service"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "uvicorn",
+]
