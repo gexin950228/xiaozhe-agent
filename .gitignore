@@ -1,0 +1,33 @@
+# Python 字节码（自动生成，跟机器相关）
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# 虚拟环境（每个人本地位置不同，不应共享）
+.venv/
+venv/
+env/
+
+# uv 锁和环境（二选一：要么提交 uv.lock + pyproject.toml 作为依赖声明，要么提交 requirements.txt；两边都在根 .vscode 里各一份也可以，按需取舍）
+# uv.lock 只在你打算让别人也用 uv 时保留
+
+# 本地编辑器 / 系统
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# 课程密钥（绝对不能提交）
+course.env
+*.env.local
+!course.env.example
+
+# 本地产物
+*.log
+dist/
+build/
+*.egg-info/
