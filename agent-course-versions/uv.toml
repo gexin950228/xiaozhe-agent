@@ -1,0 +1,9 @@
+# uv 项目级配置：agent-course-versions 下的 uv 命令与 .venv 共用
+# 默认索引指向清华 PyPI 镜像（国内加速）
+[[index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+# uv pip install 同样走镜像
+[pip]
+index-url = "https://pypi.tuna.tsinghua.edu.cn/simple"
