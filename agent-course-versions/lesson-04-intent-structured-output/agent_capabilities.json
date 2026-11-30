@@ -1,0 +1,55 @@
+{
+    "schema_version": "agent_capabilities.json_v1",
+    "lesson": {
+        "id": "lesson-01-model-messages",
+        "number": 1,
+        "title": "客服全跑了，老本让你下楼接电话| Message 输入输出",
+        "summary": "当前版本只是本地脚本，演示 system/user messages 如何交给模型，以及如何从真实模型响应中取出assitant message。"
+    },
+    "agent": {
+        "name": "小哲电商客服Agent",
+        "version": "lesson-01-model-messages"
+    },
+    "runtime": {
+        "type": "local_script",
+        "entrypoint": "main.py"
+    },
+    "endpoints": {
+        "health": false,
+        "chat:": false,
+        "chat_resume": false,
+        "chat_trace": false,
+        "eval_run": false
+    },
+    "features": {
+        "local_model_messages": true,
+        "chat": true,
+        "reasonning_summary": false,
+        "runtime_context": false,
+        "reasoning_context": false,
+        "rag_citations": false,
+        "tool_calls": false,
+        "workflow": false,
+        "human_approval": false,
+        "memory": false,
+        "hooks": false,
+        "trace": false,
+        "evaluation": false,
+        "cost_summary": false
+    },
+    "disabled_reasons": {
+        "chat": "第01课，不支持chat endpoint,不通过http api访问",
+        "runtime_context": "第一课还没有接入外部上下文系统",
+        "reasoning_summary": "第01课只观察模型message输入输出，不生成公开执行的摘要",
+        "workflow": "第01课不支持workflow feature",
+        "structured_intents": "第01课不支持structured_intents feature",
+        "rag_citations": "第01课不支持rag_citations feature",
+        "tool_calls": "第01课不支持tool_calls feature",
+        "human_approval": "第01课不支持human_approval feature",
+        "memory": "第01课不支持memory feature",
+        "hooks": "第01课不支持hooks feature",
+        "trace": "第01课不支持trace feature",
+        "evaluation": "第01课不支持evaluation feature",
+        "cost_summary": "第01课不支持cost_summary feature"
+    }
+}
