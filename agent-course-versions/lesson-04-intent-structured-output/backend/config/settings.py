@@ -1,10 +1,12 @@
-"""运行配置层，集中读取课程环境变量、能力声明和模型连接参数"""
+"""运行配置层，集中读取课程环境变量、能力声明和模型连接参数。"""
 
 from __future__ import annotations
 
-import json,os
+import json
+import os
 from pathlib import Path
 from typing import Any
+
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 CAPABILITIES_PATH = BACKEND_DIR / "agent_capabilities.json"

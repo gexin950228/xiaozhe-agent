@@ -1,49 +1,52 @@
-"""第04课：基于结构化意图的真实模型回答层"""
+"""第 04 课：基于结构化意图的真实模型回答层。"""
 
 from __future__ import annotations
 
-from sympy import content
-
 from course_runtime.course_logging import log_model_input, log_model_output
 
-import json,os
+import json
+import os
 from typing import Any
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from config.settings import api_key_is_missing, load_course_env
 
-class GroundAnswerResult(BaseModel):
-    """记录最终回答是否由真实模型生成"""
-    
+
+class GroundedAnswerResult(BaseModel):
+    """记录最终回答是否由真实模型生成。"""
+
     answer: str
-    user_model: bool = False
+    used_model: bool = False
     model_name: str | None = None
     fallback_reason: str | None = None
-    
-def compose_ground_answer(*, user_message: str, deterministic_answer: str, intent_result: Any) -> GroundAnswerResult:
-    """让模型基于结构化意图生成可知客服回复；失败时回退到课程边界话术"""
+
+
+def compose_grounded_answer(*, user_message: str, deterministic_answer: str, intent_result: Any) -> GroundedAnswerResult:
+    """让模型基于结构化意图生成克制客服回复；失败时回退到课程边界话术。"""
     load_course_env()
     if os.getenv("AGENT_COURSE_DISABLE_LLM") == "1":
-        return GroundAnswerResult(answer=deterministic_answer, fallback_reason="test_model_disabled")
-    api_key = os.getenv("AGENT_COURSE_API_KEY")
+        return GroundedAnswerResult(answer=deterministic_answer, fallback_reason="test_model_disabled")
+
+    api_key = os.getenv("AGENT_OPENAI_API_KEY")
     if api_key_is_missing(api_key):
-        return GroundAnswerResult(answer=deterministic_answer, fallback_reason="api_key_missing")
-    base_url = os.getenv("AGENT_COURSE_API_BASE", "https://api.siliconflow.cn/v1/").rstrip("/")
-    model = os.getenv("AGENT_COURSE_MODEL", "QWEN/Qwen3-8B")
+        return GroundedAnswerResult(answer=deterministic_answer, fallback_reason="model_config_missing")
+
+    base_url = os.getenv("AGENT_OPENAI_BASE_URL", "https://api.siliconflow.cn/v1").rstrip("/")
+    model = os.getenv("AGENT_OPENAI_MODEL", "Qwen/Qwen3-8B")
     payload = {
         "user_message": user_message,
         "intent_result": intent_result.model_dump() if hasattr(intent_result, "model_dump") else intent_result,
         "fallback_answer": deterministic_answer,
-        "lesson_boundary": "当前只完成粗意图识别，不能承诺订单、规则、退款、赔偿或人工流转结果"
+        "lesson_boundary": "当前只完成粗意图识别，不能承诺订单、规则、退款、赔偿或人工流转结果。",
     }
     messages = [
         {
             "role": "system",
             "content": (
-                "你是小哲电商的客服Agent。智能根据结构化intent_result和课程边界回复;"
-                "不得编造订单，物流，活动规则，退款资格或人工流转结果"
+                "你是小哲电商公司的客服 Agent。只能根据结构化 intent_result 和课程边界回复；"
+                "不得编造订单、物流、活动规则、退款资格、赔偿或人工流转结果。"
             ),
         },
         {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
@@ -57,14 +60,14 @@ def compose_ground_answer(*, user_message: str, deterministic_answer: str, inten
                 "model": model,
                 "messages": messages,
                 "temperature": 0.2,
-                },
+            },
             timeout=30,
         )
         response.raise_for_status()
         answer = response.json()["choices"][0]["message"]["content"].strip()
         log_model_output(model=model, content=answer)
         if not answer:
-            return GroundAnswerResult(answer=deterministic_answer, fallback_reason="model_return_empty", model_name=model)
-        return GroundAnswerResult(answer=answer, user_model=True, model_name=model)
-    except (httpx.HTTPError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.WriteTimeout) as exc:
-        return GroundAnswerResult(answer=deterministic_answer, fallback_reason="model_call_failed")
+            return GroundedAnswerResult(answer=deterministic_answer, model_name=model, fallback_reason="empty_model_answer")
+        return GroundedAnswerResult(answer=answer, used_model=True, model_name=model)
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        return GroundedAnswerResult(answer=deterministic_answer, model_name=model, fallback_reason=exc.__class__.__name__)
