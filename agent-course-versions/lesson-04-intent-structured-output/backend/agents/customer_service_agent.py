@@ -21,7 +21,7 @@ def first_matched_keywords(message: str, keywords: list[str]) -> list[str]:
 
 INTENT_RULES: list[tuple[Intent, list[str], str]] = [
     ("complaint", ["投诉", "举报", "赔偿", "曝光", "315", "别踢皮球"], "用户表达了投诉、赔偿或强烈不满，规则高置信标记为投诉类消息。"),
-    ("refund_request", ["退款", "退货", "取消订单", "坏了", "无法开机", "质量问题"], "用户在询问退款、退货或质量问题，规则高置信标记为售后退款类消息。"),
+    ("refund_request", ["退款", "退钱", "退货", "取消订单", "坏了", "无法开机", "质量问题"], "用户在询问退款、退货或质量问题，规则高置信标记为售后退款类消息。"),
     ("order_query", ["订单", "物流", "快递", "发货", "到哪", "运单"], "用户在询问订单或物流状态，规则高置信标记为订单查询类消息。"),
     ("promotion_consult", ["优惠", "活动", "会员价", "券", "满减", "折扣"], "用户在询问优惠或活动，规则高置信标记为活动咨询类消息。"),
     ("product_consult", ["耳机", "充电器", "音箱", "推荐", "哪个好"], "用户在询问商品或推荐，规则高置信标记为商品咨询类消息。"),
@@ -81,6 +81,7 @@ def plan_intent_by_rules(user_message: str) -> IntentResult | None:
     # 明确投诉仍按课程既有顺序优先；它只是分拣信号，不代表已经转人工或批准赔偿。
     complaint = next((item for item in active_evidence if item[0] == "complaint"), None)
     if complaint:
+        print("不调用大模型")
         return IntentResult(
             intent="complaint",
             source="rules",
@@ -92,6 +93,7 @@ def plan_intent_by_rules(user_message: str) -> IntentResult | None:
     # “物流太慢，直接退款”虽然包含物流背景，但明确动作目标仍然是退款。
     refund = next((item for item in active_evidence if item[0] == "refund_request"), None)
     if refund and REFUND_GOAL_PATTERN.search(message):
+        print("不调用大模型")
         return IntentResult(
             intent="refund_request",
             source="rules",
@@ -106,6 +108,7 @@ def plan_intent_by_rules(user_message: str) -> IntentResult | None:
         if any(keyword not in CONTEXT_KEYWORDS.get(item[0], set()) for keyword in item[1])
     ]
     if negated_keywords and not active_evidence:
+        print("调用大模型确认意图是否为商品或订单相关问题")
         return IntentResult(
             intent="unknown",
             source="rules",
@@ -127,6 +130,7 @@ def plan_intent_by_rules(user_message: str) -> IntentResult | None:
     if len(active_evidence) == 1:
         only_intent, active, _, _ = active_evidence[0]
         if not core_evidence:
+            print("调用大模型确认意图是否为商品或订单相关问题")
             return IntentResult(
                 intent=only_intent,
                 source="rules",
