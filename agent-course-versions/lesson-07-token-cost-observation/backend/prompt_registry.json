@@ -36,6 +36,42 @@
     "content": "退款、退货、补偿和赔偿需要结合订单状态、商品类目和售后规则确认。当前版本没有订单和售后事实时，不能承诺可以退、马上退或赔偿到账。"
   },
   {
+    "fragment_id": "return-policy-window",
+    "title": "退货政策-7天无理由边界",
+    "priority": 95,
+    "enabled": true,
+    "applies_to": ["refund_request", "complaint"],
+    "tags": ["return", "policy"],
+    "content": "退货政策：文化衫、日用品等普通商品支持自签收之日起 7 天内无理由退货，前提是商品完好、配件和赠品齐全、不影响二次销售。是否仍在 7 天窗口内必须以订单签收时间为准；当前版本没有订单事实时，只能说明规则，不能替用户确认可以退。"
+  },
+  {
+    "fragment_id": "return-policy-condition",
+    "title": "退货政策-商品完好要求",
+    "priority": 70,
+    "enabled": true,
+    "applies_to": ["refund_request", "complaint"],
+    "tags": ["return", "policy"],
+    "content": "退货政策：无理由退货要求商品未使用、无污损、无划痕，包装、说明书、赠品和发票齐全。已激活或已拆封的数码产品、定制类商品、拆封后的贴身用品和食品，按类目规则可能不支持无理由退货，需要结合商品类目核实，不能一概承诺可退。"
+  },
+  {
+    "fragment_id": "return-policy-freight",
+    "title": "退货政策-运费归属",
+    "priority": 65,
+    "enabled": true,
+    "applies_to": ["refund_request", "complaint"],
+    "tags": ["return", "policy"],
+    "content": "退货政策：因质量问题、错发漏发导致的退货运费由小哲电商承担；非质量问题的 7 天无理由退货，退货运费按平台规则由用户承担。是否属于质量问题需要订单和商品事实核实，不能提前承诺免运费或运费金额。"
+  },
+  {
+    "fragment_id": "return-policy-refund-timeline",
+    "title": "退货政策-退款时效",
+    "priority": 65,
+    "enabled": true,
+    "applies_to": ["refund_request", "complaint"],
+    "tags": ["return", "policy"],
+    "content": "退货政策：商品寄回并通过仓库验收后进入退款流程，退款原路退回支付账户，到账时间以支付渠道实际处理为准。当前版本没有订单和售后进度事实，不能承诺具体到账时间或保证退款一定成功。"
+  },
+  {
     "fragment_id": "answer-style",
     "title": "客服表达方式",
     "priority": 40,
@@ -43,5 +79,14 @@
     "applies_to": ["all"],
     "tags": ["style"],
     "content": "回答要短、清楚、克制。先回应用户诉求，再说明当前能确认什么、不能确认什么，以及需要小哲电商系统继续核实的事实。"
+  },
+  {
+    "fragment_id": "legacy-promo-2024-note",
+    "title": "2024 旧活动复盘口径",
+    "priority": 20,
+    "enabled": false,
+    "applies_to": ["promotion_consult"],
+    "tags": ["legacy", "disabled"],
+    "content": "历史复盘：2024 双11曾允许部分降噪耳机会员价与会员券叠加。该片段默认关闭，不能作为当前活动回答依据。"
   }
 ]

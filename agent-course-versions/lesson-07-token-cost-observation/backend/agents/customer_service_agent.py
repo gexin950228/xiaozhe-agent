@@ -24,7 +24,7 @@ def classify_intent(user_message: str) -> IntentResult:
     message = user_message.strip().lower()
     intent_rules: list[tuple[Intent, list[str], str]] = [
         ("complaint", ["投诉", "举报", "赔偿", "曝光", "315", "别踢皮球"], "用户表达了投诉或强烈不满。"),
-        ("refund_request", ["退款", "退货", "取消订单", "坏了", "无法开机", "质量问题"], "用户在询问退款、退货或质量问题。"),
+        ("refund_request", ["退款", "退货", "退换", "换货", "取消订单", "无理由", "寄回", "退回", "坏了", "无法开机", "质量问题"], "用户在询问退款、退货或质量问题。"),
         ("order_query", ["订单", "物流", "快递", "发货", "到哪", "运单"], "用户在询问订单或物流状态。"),
         ("promotion_consult", ["优惠", "活动", "会员价", "券", "满减", "折扣"], "用户在询问优惠或活动。"),
         ("product_consult", ["耳机", "充电器", "音箱", "推荐", "哪个好"], "用户在询问商品或推荐。"),

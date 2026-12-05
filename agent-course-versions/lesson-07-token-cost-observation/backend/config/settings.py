@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-CAPABILITIES_PATH = BACKEND_DIR / "agent_capabilitie.json"
+CAPABILITIES_PATH = BACKEND_DIR / "agent_capabilities.json"
 
 # Prompt Registry 继续作为课程文件存在；第 07 课只在它之外增加成本观察。
 PROMPT_REGISTRY_PATH = BACKEND_DIR / "prompt_registry.json"

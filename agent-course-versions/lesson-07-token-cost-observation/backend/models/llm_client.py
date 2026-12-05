@@ -11,7 +11,7 @@ from cost.observer import parse_model_usage
 def call_chat_model(
     messages: list[dict[str, str]],
     *,
-    http_client: httpx.Client,
+    http_client: httpx.Client | None = None,
     api_key: str | None= None,
     base_url: str | None= None,
     model: str | None= None,
