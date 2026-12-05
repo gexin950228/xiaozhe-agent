@@ -1,0 +1,46 @@
+{
+    "schema_version": "agent_capabilities_v1",
+    "lesson": {
+        "id": "lesson-07-token-cost-observation",
+        "number": 7,
+        "title": "Token Cost Observation and Control",
+        "summary": "当前在Prompt Registry基础上返回cost_summary，优先计算模型usage，没有时本地估算"
+    },
+    "agent": {
+        "name": "小哲电商Agent",
+        "version": "lesson-07-token-cost-observation"
+    },
+    "endpoints": {
+        "health": true,
+        "chat": true,
+        "chat_resume": false,
+        "trace": false,
+        "eval_run": false
+    },
+    "features": {
+        "chat": true,
+        "runtime_context": true,
+        "reasoning_summary": true,
+        "reasoning_context": false,
+        "rag_citation": false,
+        "tool_calls": false,
+        "workflow": false,
+        "human_approcal": false,
+        "memory": false,
+        "hook": false,
+        "trace": false,
+        "evaludate": false,
+        "cost_summary": true
+    },
+    "disabled_reasons": {
+        "reasoning_content": "当前版本只展示公开执行摘要，不展示模型reasoning_content",
+        "rag_citations": "本课只观察 Prompt 成本，还没有接入 RAG 引用。",
+        "tool_calls": "业务工具还没有接入。",
+        "workflow": "售后工作流还没有接入。",
+        "human_approval": "HITL 人工确认还没有接入。",
+        "memory": "多轮记忆还没有接入。",
+        "hooks": "Hooks 治理还没有接入。",
+        "trace": "Trace 公开轨迹还没有接入。",
+        "evaluation": "Evaluation 回归评测还没有接入。"
+    }
+}
