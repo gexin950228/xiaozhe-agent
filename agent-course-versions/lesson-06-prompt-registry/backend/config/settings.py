@@ -10,6 +10,7 @@ from typing import Any
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 CAPABILITIES_PATH = BACKEND_DIR / "agent_capabilities.json"
 PROMPT_REGISTRY_PATH = BACKEND_DIR / "prompt_registry.json"
+print(f"PROMPT_REGISTRY_PATH: {PROMPT_REGISTRY_PATH}")
 # 课程所有lesson共享一份course.env文件,Prompt变化不带来重复的环境配置
 DEFAULT_COURSE_ENV_PATH = BACKEND_DIR.parents[1] / "course.env"
 print(BACKEND_DIR.parents[0], BACKEND_DIR.parents[1])
