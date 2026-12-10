@@ -8,8 +8,8 @@ from pydantic import BaseModel, Field
 
 ReasoningView = Literal["default", "off", "summary", "teaching"]
 Intent = Literal[
-    "genral_chat",
-    "promption_consult",
+    "general_chat",
+    "promotion_consult",
     "product_consult",
     "order_query",
     "refund_request",
@@ -44,6 +44,7 @@ class KnowledgeSection(BaseModel):
     """按MarkDown二级标题切出的业务章节"""
     source_path: str
     document_title: str
+    section_index: int
     section: str
     text: str
     metadata: dict[str, Any]
@@ -83,7 +84,4 @@ class ChatResponse(BaseModel):
     intent_result: IntentResult
     cost_summary: CostSummary
     reasoning_summary: list[str]
-    session_state: dict[str, Any]   
-    
-    
-    
+    session_state: dict[str, Any]

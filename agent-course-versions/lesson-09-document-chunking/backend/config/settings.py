@@ -23,10 +23,10 @@ def load_agent_capabilities() -> dict[str, Any]:
         return json.load(f)
 
 def load_course_env() -> Path | None:
+    """读取 course.env 并把其中的变量写入 os.environ。"""
     env_path = Path(os.getenv("COURSE_ENV_PATH", str(DEFAULT_COURSE_ENV_PATH))).expanduser()
-    if env_path.exists():
-        return env_path
-    return None
+    if not env_path.exists():
+        return None
     for raw_line in env_path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -40,5 +40,3 @@ def load_course_env() -> Path | None:
 
 def api_key_is_missing(api_key: str | None) -> bool:
     return api_key is None or api_key in PLACEHOLDER_API_KEY
-    
-

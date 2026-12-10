@@ -14,11 +14,11 @@ from config.settings import CHUNK_OVERLAP, CHUNK_SIZE, KNOWLEDGE_DIR, RAG_TOP_K
 def parse_metadata_value(value: str) -> Any:
     """ 解析metadata里的简单值 """
     parsed_value = value.strip()
-    if parsed_value.startswith("[]") and parsed_value.endswith("]"):
+    if parsed_value.startswith("[") and parsed_value.endswith("]"):
         return [
             item.strip().strip("\"'")
             for item in parsed_value[1:-1].split(",")
-            if item .strip()
+            if item.strip()
         ]
     if "," in parsed_value:
         return [ 
@@ -53,7 +53,7 @@ def parse_section_metadata(line: str) -> dict[str, Any]:
     stripped = line.strip()
     if not stripped.startswith("<!---") or not stripped.endswith("-->"):
         return {}
-    raw_metadata = stripped.removeprefix("<!---").removeprefix("-->").strip()
+    raw_metadata = stripped.removeprefix("<!---").removesuffix("-->").strip()
     metadata: dict[str, Any] = {}
     for part in raw_metadata.split(";"):
         if ":" not in part:
@@ -158,3 +158,177 @@ def load_source_documents() -> list[SourceDocument]:
             source_path=path.name, title=title, metadata=metadata, body=body))
     return documents
 
+def parse_section(document: SourceDocument) -> list[KnowledgeSection]:
+    """按markdown二级标题拆章节，并合并文档级与章节级metadata"""    
+    sections: list[KnowledgeSection]=[]
+    current_title =  document.title   
+    current_lines: list[str] = []
+    current_section_metadata: dict[str, Any] = {}
+    section_index = 0
+    def flush_section() -> None:
+        """把累计的章节写入sections"""
+        nonlocal section_index, current_lines, current_section_metadata
+        text = "\n".join(line for line in current_lines if line.strip()).strip()
+        if not text:
+            current_lines = []
+            current_section_metadata = {}
+            return
+        section_index += 1
+        inferred_metadata = infer_section_metadata(document.source_path, current_title)
+        sections.append(
+            KnowledgeSection(
+                source_path=document.source_path,
+                document_title=document.title,
+                section_index=section_index,
+                section=current_title,
+                text=text,
+                metadata={
+                    **document.metadata,
+                    **inferred_metadata,
+                    **current_section_metadata,
+                    "source_path": document.source_path,
+                    "document_title": document.title,
+                    "section": current_title,
+                    "section_index": section_index,
+                },
+            )
+        )
+        current_lines = []
+        current_section_metadata = {}
+        
+    for raw_line in document.body.splitlines():
+        line = raw_line.rstrip()
+        if line.startswith("##"):
+            flush_section()
+            current_title = line.removeprefix("##").strip()
+            continue
+        if line.startswith("#"):
+            continue
+        parsed_metadata = parse_section_metadata(line)
+        if parsed_metadata:
+            current_section_metadata.update(parsed_metadata)
+            continue
+        current_lines.append(line)
+    flush_section()
+    return sections
+
+def split_into_chunks(text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[str]:
+    """将文本拆分成多个chunk，每个chunk的大小为chunk_size，重叠为overlap"""
+    normalized = "\n".join(line.strip() for line in text.splitlines() if line.strip())
+    if len(normalized) <= chunk_size:
+        return [normalized]    
+    step = max(1, chunk_size - overlap)
+    chunks: list[str] = []
+    start = 0
+    while start < len(normalized):
+        end = min(start + chunk_size, len(normalized))
+        chunks.append(normalized[start:end])
+        start += step
+    return chunks
+
+
+def build_knowledge_chunks_from_documents(
+    documents: list[SourceDocument],
+    chunk_size: int = CHUNK_SIZE,
+    overlap: int = CHUNK_OVERLAP,
+    ) -> list[KnowledgeChunk]:
+    """把已读取的文档列表转化为可以检索的KnowledgeChunk列表"""
+    chunks: list[KnowledgeChunk] = []
+    for document in documents:
+        for section in parse_section(document):
+            for chunk_index, chunk_text in enumerate(split_into_chunks(section.text, chunk_size, overlap), start=1):
+                base_chunk_id = section.metadata.get("section_id") or f"{Path(section.source_path).stem}-s{section.section_index}"
+                chunks.append(
+                    KnowledgeChunk(
+                        chunk_id=f"{base_chunk_id}-c{chunk_index}",
+                        source_path=section.source_path,
+                        document_title=section.document_title,
+                        section=section.section,
+                        chunk_index=chunk_index,
+                        text=chunk_text,
+                        metadata={
+                            **section.metadata,
+                            "chunk_size": chunk_size,
+                            "chunk_overlap": overlap,
+                            "chunk_index": chunk_index,
+                        },
+                    )
+                )
+    return chunks
+
+
+QUERY_TERMS = [
+    "金卡",
+    "会员",
+    "会员价",
+    "优惠", "优惠券", "叠加", "结算页", "降噪", "二级", "退货", "退款", "签收", "7天", "七天",
+    "无理由",
+    "包装",
+    "配件",
+    "发货",
+    "物流",
+    "预售",
+    "48小时",
+]
+
+def first_matched_keywords(message: str, keywords: list[str]) -> list[str]:
+    """从message中提取出与KnowledgeChunk相关的关键词"""
+    return [keyword for keyword in keywords if keyword.lower() in message]
+
+def retrieve_chunks(user_message: str, chunks: list[KnowledgeChunk]) -> list[KnowledgeHit]:
+    """从KnowledgeChunk列表中检索与user_message相关的chunk"""
+    query_text = user_message.lower()
+    query_terms = first_matched_keywords(query_text, QUERY_TERMS)
+    asks_for_history = any(term in query_terms for term in ["历史", "复盘", "双11", "2024"])
+    hits: list[KnowledgeHit] = []
+    for chunk in chunks:
+        if chunk.metadata.get("effective_status") != "active" and not asks_for_history:
+            continue
+        searchable_text = "".join(
+            [
+                chunk.document_title,
+                chunk.section,
+                chunk.text,
+                " ".join(str(item) for item in chunk.metadata.get("tags", [])),
+                " ".join(str(item) for item in chunk.metadata.get("keywords", [])),
+                str(chunk.metadata.get("domain", "")),
+            ]
+        ).lower()
+        matched = [term for term in query_terms if term.lower() in searchable_text]
+        if not matched:
+            continue
+        score = len(matched) / max(len(query_terms), 1)
+        hits.append(KnowledgeHit(chunk=chunk, score=round(score, 3), matched_terms=matched))
+    return sorted(hits, key=lambda hit: hit.score, reverse=True)[:RAG_TOP_K]
+
+def render_chunked_rag_messages(
+    request: ChatRequest,
+    intent_result: IntentResult,
+    hits: list[KnowledgeHit],
+) -> list[dict[str, str]]:
+    """将KnowledgeHit列表渲染为调试后台需要的格式"""
+    context = "\n\n".join(
+        f"[{hit.chunk.chunk_id}] | {hit.chunk.source_path} | {hit.chunk.section} | score={hit.score} | matched_terms={hit.matched_terms}]\n"
+        f"{hit.chunk.text}"
+        for hit in hits
+    )
+    if not context:
+        context = "没有命中切片后的知识。回答是要承认没有可靠依据。"
+    system_message = (
+        "你是小折电商公司的客服Agent。当前版本把Markdown知识按章节切成片段。"
+        "并携带metadata后进入RAG上下文。回答用户的问题只能依据本轮命中的片段。"
+    )
+    user_message = (
+        "小哲电商系统确认的当前用户事实: \n"
+        f"- user_id: {request.runtime_user_id}\n"
+        f"- user_message: {request.user_message}\n"
+        f" - risk_level: {request.runtime_risk_level or '未提供'}\n"
+        "\n"
+        f"粗意图: {intent_result.intent}\n"
+        f"粗意图说明: {intent_result.explanation}\n"
+        "\n"
+        f"{context}\n"
+        "用户原话: \n"
+        f"{request.user_message}"
+    )
+    return [{"role": "system", "content": system_message}, {"role": "user", "content": user_message}]
