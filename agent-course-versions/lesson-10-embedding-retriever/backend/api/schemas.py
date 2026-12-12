@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 Reasoning_view = Literal["default", "off", "summary", "teaching"]
 Intent = Literal[
-    "genral_chat",
+    "general_chat",
     "promotion_consult",
     "product_consult",
     "order_query",
@@ -21,9 +21,10 @@ class ChatRequest(BaseModel):
     """聊天请求"""
     session_id: str = Field(...,description="会话ID")
     runtime_user_id: str = Field(...,description="调试后台当前选择的可信用户ID")
-    runtime_nickname: str = Field(...,description="调试后台当前选择的可信用户昵称")
-    runtime_member_level: str = Field(...,description="调试后台当前选择的可信用户会员等级")
-    runtime_risk_level: str = Field(...,description="调试后台当前选择的可信用户风险等级")
+    runtime_nickname: str | None = Field(default=None, description="调试后台当前选择的可信用户昵称")
+    user_message: str = Field(...,description="用户原始问题")
+    runtime_member_level: str | None = Field(default=None, description="调试后台当前选择的可信用户会员等级")
+    runtime_risk_level: str | None = Field(default=None, description="调试后台当前选择的可信用户风险等级")
     reasoning_view: Reasoning_view = "default"
     debug: bool = True
     runtime_context: dict[str, Any] | None = None
@@ -68,32 +69,29 @@ class VectorRecord(BaseModel):
     chunk: KnowledgeChunk
     embedding: list[float]
 
-class KnowedgeHit(BaseModel):
+class KnowledgeHit(BaseModel):
     """向量检索命中的知识片段和相似分数"""
     chunk: KnowledgeChunk
     score: float = Field(...,ge=0,le=1)\
     
 class CostSummary(BaseModel):
-    """一次回答的成本趋势摘要"""
+    """一次回答的成本趋势摘要。"""
+
     prompt_tokens: int
     answer_tokens: int
     total_tokens: int
     estimated_input_cost_cny: float
     estimated_output_cost_cny: float
     estimated_total_cost_cny: float
-    context_ctars: int
+    context_chars: int
     pricing_note: str
-
 class ChatResponse(BaseModel):
-    """Agent返回给调试后台的完整响应"""
+    """Agent 返回给调试后台的完整响应。"""
+
     session_id: str
     answer: str
     intent: Intent
     intent_result: IntentResult
-    cost_summart: CostSummary
-    reasoning_summart: list[str]
-    sesion_state: dict[str, Any]
-
-
-
-
+    cost_summary: CostSummary
+    reasoning_summary: list[str]
+    session_state: dict[str, Any]

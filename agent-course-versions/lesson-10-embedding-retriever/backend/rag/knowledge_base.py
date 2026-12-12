@@ -25,11 +25,11 @@ def parse_metadata_value(value: str) -> Any:
         ]
     return parsed_value
 
-def parse_front_matter(markdown: str) -> tuple[dict[str. Any], str]:
+def parse_front_matter(markdown: str) -> tuple[dict[str, Any], str]:
     """拆除MArkdown顶部front matter和正文"""
     if not markdown.startswith("---"):
         return {}, markdown
-    end_marker = markdown.find("---", 3)
+    end_marker = markdown.find("\n---", 3)
     if end_marker == -1:
         return {}, markdown
     raw_metadata = markdown[3:end_marker].strip()
@@ -43,7 +43,7 @@ def parse_front_matter(markdown: str) -> tuple[dict[str. Any], str]:
         metadata[key.strip()] = parse_metadata_value(value)  
     return metadata, body
 
-def parse_section_metadata(line: str) -> tuple[dict[str, Any], str]:
+def parse_section_metadata(line: str) -> dict[str, Any]:
     """解析章节前HTML元数据"""
     stripped = line.strip()
     if not stripped.startswith("<!---") or not stripped.endswith("-->"):
@@ -94,7 +94,7 @@ def parse_section(document: SourceDocument) -> list[KnowledgeSection]:
         sections.append(
             KnowledgeSection(
                 source_path = document.source_path,
-                dicoment_title = document.title,
+                document_title = document.title,
                 section_index=section_index,
                 section=current_title,
                 chunk_id=str(chunk_id) if chunk_id else None,
@@ -108,12 +108,12 @@ def parse_section(document: SourceDocument) -> list[KnowledgeSection]:
                     "document_title": document.title,
                     "section": current_title,
                     "section_index": section_index,
-                }
+                },
             )
         )
         current_lines = []
         current_section_metadata = {}
-    for raw_line in document.body.striplines():
+    for raw_line in document.body.splitlines():
         line = raw_line.strip()
         if line.startswith("#"):
             continue
@@ -130,8 +130,55 @@ def parse_section(document: SourceDocument) -> list[KnowledgeSection]:
     flush_section()
     return sections
 
+def split_into_chunk(text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[str]:
+    """把文本按chunk_size和overlap切分成多个chunk"""
+    chunks: list[str] = []
+    start = 0
+    while start < len(text):
+        end = min(start + chunk_size, len(text))
+        chunks.append(text[start:end])
+        start += overlap
+    return chunks
 
+def build_knowlwdge_chunks(
+    chunk_size: int= CHUNK_SIZE,
+    overlap: int = CHUNK_OVERLAP,
+    ) -> list[KnowledgeChunk]:
+    """默认Knoiwledge目录构建可向量化的知识chunk"""
+    chunks: list[KnowledgeChunk] = []
+    for document in load_source_document():
+        for section in parse_section(document):
+            section_chunks = split_into_chunk(section.text, chunk_size, overlap)
+            for chunk_index, chunk_text in enumerate(section_chunks, start=1):
+                base_chunk_id = section.chunk_id or f"{Path(section.source_path).stem}-{section.section_index}"
+                chunk_id = base_chunk_id if len(section_chunks) == 1 else f"{base_chunk_id}-{chunk_index}"
+                chunks.append(
+                    KnowledgeChunk(
+                        chunk_id=chunk_id,
+                        title=section.section,
+                        source_path=section.source_path,
+                        section=section.section,
+                        keywords=section.keywords,
+                        effective_status=section.effective_status,
+                        text=chunk_text,
+                    )
+                )
+    return chunks
+def load_knowledge_chunks() -> list[KnowledgeChunk]:
+    """加载当前默认知识chunk"""
+    return build_knowlwdge_chunks()
 
+def query_asks_for_history(query:str) -> bool:
+    """判断用户是否明确询问历史活动或复盘活动"""
+    lowered_query = query.lower()
+    return any(term in lowered_query for term in ["历史", "历史活动", "复盘", "复盘活动", "双11", "2024", "2025", "双十一"])
+
+def should_include_chunk_for_query(chunk: KnowledgeChunk, asks_for_history: bool) -> bool:
+    """根据有效状态和用户意图决定chunk是否进入候选集"""
+    if chunk.effective_status == "active":
+        return True
+    """用户明确询问历史活动或复盘时，允许historical片段参与检索；默认只查当前有效规则"""
+    return asks_for_history
 
 
 

@@ -17,7 +17,7 @@ def estimate_messages_tokens(messages: list[dict[str, str]]) -> tuple[int, int]:
 
 def read_price_per_1k(name: str, default: float) -> float:
     """读取每千token单价，非法治退回到课程的默认值"""
-    raw_value = os.geten("name")
+    raw_value = os.getenv("name")
     if raw_value is None:
         return default
     try:

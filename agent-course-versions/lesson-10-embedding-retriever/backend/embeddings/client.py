@@ -1,5 +1,5 @@
 """OpenAI兼容embedding客户端
-这一侧只负责“文本转向量”，不关心怎么排序和组织prompt
+这一侧只负责'文本转向量'关心怎么排序和组织prompt
 """
 
 from __future__ import annotations
@@ -10,63 +10,69 @@ import json, os
 from typing import Any
 
 import httpx
-from config.settings import DEFAULT_EMBEDDING_BASE_URL, DEFAULT_EMBEDDING_MODEL, DEFAULT_EMBEDDING_API_KEY, api_key_is_missing, load_course_env
+from config.settings import (
+    DEFAULT_EMBEDDING_BASE_URL,
+    DEFAULT_EMBEDDING_MODEL,
+    api_key_is_missing,
+    load_course_env,
+)
 
 class EmbeddingClient: 
     """调用硅基流动OpenAI兼容embedding接口，把文本交给商用模型向量化"""
-    def __init(
-            self, 
-            *,
-            api_key: str | None=None,
-            base_url: str | None=None,
-            model: str | None=None,
-            http_client: httpx.Client
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        model: str | None = None,
+        http_client: httpx.Client | None = None,
     ) -> None:
         """保存embedding服务配置，并初始化进程内文本缓存"""
-        self.api_key = api_key or DEFAULT_EMBEDDING_API_KEY
-        self.base_url = base_url or DEFAULT_EMBEDDING_BASE_URL
+        self.api_key = api_key
+        self.base_url = base_url
         self.model = model
         self.http_client = http_client
         self._cache: dict[str, list[float]] = {}
 
-        def _cache_key(self, base_url, model, text: str) -> str:
-            """根据base_url, model, text生成缓存键"""
-            raw_key = json.dumps([base_url, model, text], ensure_ascii=False, separators=(',', ':'))
-            return hashlib.sha256(raw_key.encode('utf-8')).hexdigest()
-        def _settings(self) -> tuple[str, str, str]:
-            """返回当前配置的base_url, model, api_key"""
-            load_course_env()
-            api_key = self.api_key or os.getenv("AGENT_OPENAI_API_KEY")
-            if api_key_is_missing(api_key):
-                raise RuntimeError("OpenAI API key is missing")
-            base_url = (self.base_url or os.getenv("AGENT_OPENAI_BASE_URL"), DEFAULT_EMBEDDING_BASE_URL)
-            if base_url is None:
-                raise RuntimeError("OpenAI base URL is missing")
-            return api_key, base_url, model
-        
-        def  embed(self, text: str) -> list[float]:
-            """把单条文本转换成embeddings。"""
-            api_key, base_url, model = self._settings()
-            cache_key = self._cache_key(base_url, model, text)
-            if cache_key in self._cache:
-                return self._cache[cache_key]
-            response = self._post(
-                f"{base_url}/embeddings",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={"model": model, "input": text},
-            )
-            response.raise_for_status()
-            payload = response.json()
-            embedding = payload["data"][0]["embedding"]
-            vector = [float(value) for value in embedding]
-            self._cache[cache_key] = vector
-            return vector
+    def _cache_key(self, base_url: str, model: str, text: str) -> str:
+        """根据base_url, model, text生成缓存键"""
+        raw_key = json.dumps([base_url, model, text], ensure_ascii=False, separators=(',', ':'))
+        return hashlib.sha256(raw_key.encode('utf-8')).hexdigest()
 
-        def embed_many(self, texts: list[str]) -> list[list[float]]:
+    def _settings(self) -> tuple[str, str, str]:
+        """返回当前配置的api_key, base_url, model"""
+        load_course_env()
+        api_key = self.api_key or os.getenv("AGENT_OPENAI_API_KEY")
+        if api_key_is_missing(api_key):
+            raise RuntimeError("Embedding API key is missing，请在 course.env 配置 AGENT_OPENAI_API_KEY")
+        assert api_key is not None
+        base_url = (self.base_url or os.getenv("AGENT_OPENAI_BASE_URL") or DEFAULT_EMBEDDING_BASE_URL).rstrip("/")
+        model = self.model or os.getenv("AGENT_EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL
+        return api_key, base_url, model
+        
+    def embed(self, text: str) -> list[float]:
+        """把单条文本转换成embeddings。"""
+        api_key, base_url, model = self._settings()
+        cache_key = self._cache_key(base_url, model, text)
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+        response = self._post(
+            f"{base_url}/embeddings",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={"model": model, "input": text},
+        )
+        response.raise_for_status()
+        payload = response.json()
+        embedding = payload["data"][0]["embedding"]
+        vector = [float(value) for value in embedding]
+        self._cache[cache_key] = vector
+        return vector
+
+    def embed_many(self, texts: list[str]) -> list[list[float]]:
             """把多条文本转换成embeddings。"""
             api_key, base_url, model = self._settings()
             missing_texts: list[str] = []
-            messing_keys = list[str] = []
+            missing_keys: list[str] = []
             seen_missing_keys: set[str] = set()
             for text in texts:
                 cache_key = self._cache_key(base_url, model, text)
@@ -74,7 +80,7 @@ class EmbeddingClient:
                     continue
                 seen_missing_keys.add(cache_key)
                 missing_texts.append(text)
-                messing_keys.append(cache_key)
+                missing_keys.append(cache_key)
             if missing_texts:
                 response = self._post(
                     f"{base_url}/embeddings",
@@ -90,15 +96,15 @@ class EmbeddingClient:
                 log_embedding_summary(
                     model=model, input_count=len(missing_texts), dimensions=len(data[0]["embedding"]) if data else 0
                 )
-                for cache_key, item in zip(messing_keys, data):
+                for cache_key, item in zip(missing_keys, data):
                     self._cache[cache_key] = [float(value) for value in item["embedding"]]
             return [self._cache[self._cache_key(base_url, model, text)] for text in texts]
 
-        def _post(self, url: str, headers: dict[str, str], json: dict[str, Any]) -> httpx.Response:
-            """发送embedding HTTP请求，测试时可替换为mock client"""
-            if self.http_client is not None:
-                return self.http_client.post(url, headers=headers, json=json)
-            return httpx.post(url, headers=headers, json=json, timeout=60)
+    def _post(self, url: str, headers: dict[str, str], json: dict[str, Any]) -> httpx.Response:
+        """发送embedding HTTP请求，测试时可替换为mock client"""
+        if self.http_client is not None:
+            return self.http_client.post(url, headers=headers, json=json)
+        return httpx.post(url, headers=headers, json=json, timeout=60)
 
 DEFAULT_EMBEDDING_CLIENT = EmbeddingClient()
 
@@ -108,7 +114,7 @@ def read_embedding_model_name() -> str:
     return os.getenv("AGENT_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL)
 
 def embed_text(text: str, embedding_client: EmbeddingClient | None=None) -> list[float]:
-    """用指定或默认的embedding客户端批量向量化文本"""
+    """用指定或默认的embedding客户端把单条文本转成向量"""
     client = embedding_client or DEFAULT_EMBEDDING_CLIENT
     return client.embed(text)
 

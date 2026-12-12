@@ -43,7 +43,7 @@ def load_course_env() -> Path | None:
         value = value.strip().strip("\"'")
         if key:
             os.environ[key] = value
-        return env_path
+    return env_path
 
 def api_key_is_missing(api_key: str | None) -> bool:
     """判断API密钥是否缺失"""
