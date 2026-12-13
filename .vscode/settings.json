@@ -2,7 +2,8 @@
   "python.defaultInterpreterPath": "${workspaceFolder}\\agent-course-versions\\.venv\\Scripts\\python.exe",
   "python.terminal.activateEnvironment": true,
   "python.analysis.extraPaths": [
-    "${workspaceFolder}\\agent-course-versions"
+    "${workspaceFolder}\\agent-course-versions",
+    "${workspaceFolder}\\agent-course-versions\\lesson-11-rag-citations\\backend"
   ],
   "python.analysis.autoImportCompletions": true,
   "python.languageServer": "Pylance",
