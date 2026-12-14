@@ -14,7 +14,7 @@ from config.settings import DEFAULT_EMBEDDING_MODEL, DEFAULT_EMBEDDING_BASE_URL,
 import httpx
 import json
 
-class EmbeddingClient:
+class EmbeddingsClient:
     """调用硅基流动IpenAI兼容Embedding接口，把文本脚本上用大模型完成向量化"""
     def __init__(
         self,
