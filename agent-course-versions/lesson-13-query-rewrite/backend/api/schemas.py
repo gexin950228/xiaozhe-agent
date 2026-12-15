@@ -42,12 +42,13 @@ class KnowledgeChunk(BaseModel):
     effective_status: str = "active"
     text: str
 
-class KnowledgeHit:
+class KnowledgeHit(BaseModel):
+    """向量检索命中的知识片段和相似分数"""
     chunk: KnowledgeChunk
-    embedding: list[float]
+    score: float
 
 class QueryRewrite(BaseModel):
-    origin_query: str
+    original_query: str
     rewritten_query: str
     applied: bool
     added_terms: list[str]

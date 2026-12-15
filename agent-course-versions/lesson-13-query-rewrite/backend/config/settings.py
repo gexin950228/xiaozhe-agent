@@ -9,7 +9,7 @@ from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 CAPABILITIES_PATH = BASE_DIR / "agent_capabilities.json"
-KNOWLEDGE_PATH = BASE_DIR / "knowledge_chunk.json"
+KNOWLEDGE_PATH = BASE_DIR / "knowledge_chunks.json"
 DEFAULT_COURSE_ENV_PATH = BASE_DIR.parents[1] / "course.env"
 DEFAULT_EMBEDDING_BASE_URL="https://api.siliconflow.cn/v1"
 PLACEHOLDER_API_KEYS = {"", "你的模型平台API_KEY", "your-api-key", "YOUR_API_KEY"}
@@ -19,6 +19,7 @@ TOP_K=2
 RETRIEVAL_SCORE_THRESHOLD = 0.2
 # 查询改写后仍按向量分数判断回答置信度；0.5 能挡住知识库外问题的弱相关命中。
 LOW_CONFIDENCE_THRESHOLD = 0.5
+
 NORMALIZATION_RULES: list[tuple[str, str, str]] = [
     ("那个", "", "去掉缺少上下文的指代词“那个”"),
     ("这个", "", "去掉缺少上下文的指代词“这个”"),

@@ -106,3 +106,11 @@ class ChatResponse(BaseModel):
     citations: list[Citation]
     reasoning_summary: list[str]
     session_state: dict[str, Any]
+
+class QueryRewrite(BaseModel): 
+    """检索改写结果，保留原话和改写后的查询"""
+    origin_query: str
+    rewritten_query: str
+    applied: bool
+    added_terms: list[str]
+    reason: str
