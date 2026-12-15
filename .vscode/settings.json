@@ -8,6 +8,15 @@
   ],
   "python.analysis.autoImportCompletions": true,
   "files.autoSave": "onFocusChange",
+  "terminal.integrated.profiles.windows": {
+    "Git Bash": {
+      "path": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "args": ["-l"]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "Git Bash",
+  "editor.autoClosingQuotes": "always",
+  "editor.autoClosingBrackets": "always",
   "python.languageServer": "None",
   "python.testing.pytestEnabled": false,
   "[python]": {
