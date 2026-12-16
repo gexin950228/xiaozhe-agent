@@ -7,6 +7,6 @@ from api.schemas import KnowledgeChunk
 from config.settings import KNOWLEDGE_PATH
 
 def load_knowledge_chunks() -> list[KnowledgeChunk]:
-    with KNOWLEDGE_PATH.open(coding="utf-8") as file:
+    with KNOWLEDGE_PATH.open(encoding="utf-8") as file:
         return [KnowledgeChunk.model_validate(line) for line in json.load(file)]
 

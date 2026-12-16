@@ -5,7 +5,7 @@ import math
 
 from api.schemas import KnowledgeChunk, KnowledgeHit, VectorRecord
 
-from config.settings import LOW_CONFIDENCE_THRESHOLD, RETRIEVAL_SCORE_THRESHOLD, TOP_K
+from config.settings import LOW_CONFIDENCE_THRESHOLD, RETRIEVAL_SCORE_THRESHOLD, TOP_K, CANDIDATE_K, RERANK_MODEL
 from embeddings.client import DEFAULT_EMBEDDING_CLIENT, EmbeddingsClient, embed_text, embed_texts
 
 from rag.knowledge_base import load_knowledge_chunks
@@ -66,3 +66,14 @@ def retrieve_knowledge(
 def is_low_confidence(hits: list[KnowledgeHit]) -> bool:
     """判断是否低置信"""
     return all(hit.score < LOW_CONFIDENCE_THRESHOLD for hit in hits)
+
+def merge_candidates(*candidate_groups: list[KnowledgeHit]) -> list[KnowledgeHit]:
+    """合并原始查询和改写查询召回的候选片段。"""
+
+    merged: dict[str, KnowledgeHit] = {}
+    for group in candidate_groups:
+        for hit in group:
+            current = merged.get(hit.chunk.chunk_id)
+            if current is None or hit.vector_score > current.vector_score:
+                merged[hit.chunk.chunk_id] = hit
+    return sorted(merged.values(), key=lambda hit: hit.vector_score, reverse=True)[:CANDIDATE_K]

@@ -16,13 +16,20 @@ def call_chat_model(messages: list[dict[str, str]]) -> str:
 
     load_course_env()
     if os.getenv("AGENT_COURSE_DISABLE_LLM") == "1":
+        print("【第 9 步】已跳过大模型调用（AGENT_COURSE_DISABLE_LLM=1）")
         return "课程测试已关闭真实模型调用。当前版本已经完成 reranker 重排链路。"
     api_key = os.getenv("AGENT_OPENAI_API_KEY")
     if api_key_is_missing(api_key):
+        print("【第 9 步】已跳过大模型调用（缺少 AGENT_OPENAI_API_KEY）")
         return "统一运行配置未设置有效的 AGENT_OPENAI_API_KEY。当前版本已经完成 reranker 重排链路。"
 
     base_url = os.getenv("AGENT_OPENAI_BASE_URL", "https://api.siliconflow.cn/v1").rstrip("/")
     model = os.getenv("AGENT_OPENAI_MODEL", "Qwen/Qwen3-8B")
+    print("-" * 70)
+    print(f"【第 9 步】发送给大模型（POST {base_url}/chat/completions，model={model}）")
+    for message in messages:
+        print(f"  [{message['role']}]")
+        print(f"    {message['content']}")
     log_model_input(model=model, messages=messages, prompt_source=__file__)
     response = httpx.post(
         f"{base_url}/chat/completions",
@@ -32,5 +39,7 @@ def call_chat_model(messages: list[dict[str, str]]) -> str:
     )
     response.raise_for_status()
     payload = response.json()
-    log_model_output(model=model, content=payload["choices"][0]["message"]["content"])
-    return payload["choices"][0]["message"]["content"]
+    content = payload["choices"][0]["message"]["content"]
+    print(f"【模型返回】{content}")
+    log_model_output(model=model, content=content)
+    return content

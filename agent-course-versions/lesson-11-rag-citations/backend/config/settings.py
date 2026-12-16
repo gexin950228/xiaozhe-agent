@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from config.settings import CANDIDATE_K
+
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 CAPABILITIES_PATH = BASE_DIR / "agent_capabilities.json"
@@ -17,6 +19,8 @@ PLACEHOLDER_API_KEYS = {"", "你的模型平台 Key", "your-api-key", "YOUR_API_
 DEFAULT_EMBEDDING_BASE_URL = "https://api.siliconflow.cn/v1"
 DEFAULT_EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-4B"
 DEFAULT_INPUT_CNY_PER_1K = 0.001
+CANDIDATE_K = 4
+FINAL_TOP_K = 2 
 DEFAULT_OUTPUT_CNY_PER_1K = 0.002
 # 第 10 课开始做向量召回，chunk 要尽量保留一条规则的条件、结论和例外口径。
 # 这不是 embedding 模型的固定要求，换知识库或模型后要重新验证检索颗粒度。

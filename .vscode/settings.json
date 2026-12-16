@@ -4,7 +4,8 @@
   "python.analysis.extraPaths": [
     "${workspaceFolder}\\agent-course-versions",
     "${workspaceFolder}\\agent-course-versions\\lesson-11-rag-citations\\backend",
-    "${workspaceFolder}\\agent-course-versions\\lesson-13-query-rewrite\\backend"
+    "${workspaceFolder}\\agent-course-versions\\lesson-13-query-rewrite\\backend",
+    "${workspaceFolder}\\agent-course-versions\\lesson-14-reranker\\backend"
   ],
   "python.analysis.autoImportCompletions": true,
   "files.autoSave": "onFocusChange",
@@ -17,7 +18,7 @@
   "terminal.integrated.defaultProfile.windows": "Git Bash",
   "editor.autoClosingQuotes": "always",
   "editor.autoClosingBrackets": "always",
-  "python.languageServer": "None",
+  "python.languageServer": "Pylance",
   "python.testing.pytestEnabled": false,
   "[python]": {
     "editor.tabSize": 4

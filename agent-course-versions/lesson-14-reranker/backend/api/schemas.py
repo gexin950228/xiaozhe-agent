@@ -4,7 +4,7 @@
 """
 from pydantic import BaseModel, Field
 from typing import List, Optional
-from dateclass import dateclass
+from dataclasses import dataclass
 from typing import Any, Literal
 
 ReasoningView = Literal["default", "off", "summary", "teaching"]
@@ -99,19 +99,21 @@ class ChatResponse(BaseModel):
     citations: list[Citation]
     reasoning_summary: list[str]
     session_state: dict[str, Any]
-
 @dataclass(frozen=True)
 class RerankConfig:
-    """商业reranker调用配置。"""
+    """商业 reranker 调用配置。"""
+
     api_key: str
     base_url: str
     model: str
     instruction: str
 
-@dataclass(fronzen=True)
+
+@dataclass(frozen=True)
 class RerankOutcome:
     """reranker 返回的排序结果和运行模式。"""
+
     hits: list[KnowledgeHit]
     mode: str
     model: str | None = None
-    error: str | None = None  # 错误信息
+    error: str | None = None

@@ -1,4 +1,4 @@
-"""第 14 课运行时配置。"""
+"""第 14 课运行配置。"""
 
 from __future__ import annotations
 
@@ -7,11 +7,12 @@ import os
 from pathlib import Path
 from typing import Any
 
+
 BASE_DIR = Path(__file__).resolve().parents[1]
 CAPABILITIES_PATH = BASE_DIR / "agent_capabilities.json"
-KNOWLEDGE_PATH = BASE_DIR / "knowledge_chunk.json"
+KNOWLEDGE_PATH = BASE_DIR / "knowledge_chunks.json"
 DEFAULT_COURSE_ENV_PATH = BASE_DIR.parents[1] / "course.env"
-PLACEHOLDER_API_KEY = {"", "你的模型平台 Key", "your-api-key", "YOUR_API_KEY"}
+PLACEHOLDER_API_KEYS = {"", "你的模型平台 Key", "your-api-key", "YOUR_API_KEY"}
 DEFAULT_EMBEDDING_BASE_URL = "https://api.siliconflow.cn/v1"
 DEFAULT_EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-4B"
 CANDIDATE_K = 4
@@ -20,14 +21,12 @@ RETRIEVAL_SCORE_THRESHOLD = 0.2
 # 初召回恢复向量分数后，低置信线要挡住知识库外问题的弱相关候选。
 LOW_CONFIDENCE_THRESHOLD = 0.5
 RERANK_MODEL_DEFAULT = "Qwen/Qwen3-Reranker-8B"
-
-REMARKER_INSTRUCTION_DEFAULT = (
+RERANK_INSTRUCTION_DEFAULT = (
     "Given a customer-service query for XiaoZhe E-commerce, rank passages that directly support "
     "the answer higher. Prefer current effective rules over expired campaign notes, and prefer "
     "passages that contain the exact promotion, refund, shipping, or product constraints needed "
     "to answer the user."
 )
-
 RERANK_TIMEOUT_SECONDS = 10.0
 NORMALIZATION_RULES: list[tuple[str, str, str]] = [
     ("那个", "", "去掉缺少上下文的指代词“那个”"),
@@ -41,18 +40,25 @@ NORMALIZATION_RULES: list[tuple[str, str, str]] = [
     ("促销", "活动", "把“促销”归一到活动规则用词"),
 ]
 
+
 def load_agent_capabilities() -> dict[str, Any]:
-    with open(CAPABILITIES_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
-    
-def load_course_env() -> Path | None: 
+    """读取调试后台能力声明。"""
+
+    with CAPABILITIES_PATH.open(encoding="utf-8") as file:
+        return json.load(file)
+
+
+def load_course_env() -> Path | None:
+    """把统一课程环境文件加载到进程环境变量中。"""
+
     env_path = Path(os.getenv("AGENT_COURSE_ENV", str(DEFAULT_COURSE_ENV_PATH))).expanduser()
     if not env_path.exists():
         return None
+
     for raw_line in env_path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
-                continue
+            continue
         key, value = line.split("=", 1)
         key = key.strip()
         value = value.strip().strip("\"'")
@@ -60,13 +66,17 @@ def load_course_env() -> Path | None:
             os.environ.setdefault(key, value)
     return env_path
 
-def env_flag_enabled(name: str, default: bool=False) -> bool:
-    """读取布尔环境变量开关。"""
-    raw = os.getenv(name)
-    if raw is None: 
-        return default
-    return raw.strip().lower() in {"1", "True", "yes", "on"}
 
-def api_key_is_missing(api_key: str | None = None) -> bool:
-    """识别key和课程模板的展位key"""
-    return api_key is None or api_key.strip() in PLACEHOLDER_API_KEY
+def env_flag_enabled(name: str, default: bool = False) -> bool:
+    """读取布尔环境变量开关。"""
+
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def api_key_is_missing(api_key: str | None) -> bool:
+    """识别空 Key 和课程模板里的占位 Key。"""
+
+    return api_key is None or api_key.strip() in PLACEHOLDER_API_KEYS
