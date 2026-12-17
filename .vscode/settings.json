@@ -1,18 +1,14 @@
 {
-  "python.defaultInterpreterPath": "${workspaceFolder}\\agent-course-versions\\.venv\\Scripts\\python.exe",
+  "python.defaultInterpreterPath": "c:\\Users\\gexin\\Desktop\\xiaozhe-agent\\agent-course-versions\\.venv\\Scripts\\python.exe",
   "python.terminal.activateEnvironment": true,
-  "python.analysis.extraPaths": [
-    "${workspaceFolder}\\agent-course-versions",
-    "${workspaceFolder}\\agent-course-versions\\lesson-11-rag-citations\\backend",
-    "${workspaceFolder}\\agent-course-versions\\lesson-13-query-rewrite\\backend",
-    "${workspaceFolder}\\agent-course-versions\\lesson-14-reranker\\backend"
-  ],
   "python.analysis.autoImportCompletions": true,
   "files.autoSave": "onFocusChange",
   "terminal.integrated.profiles.windows": {
     "Git Bash": {
       "path": "C:\\Program Files\\Git\\bin\\bash.exe",
-      "args": ["-l"]
+      "args": [
+        "-l"
+      ]
     }
   },
   "terminal.integrated.defaultProfile.windows": "Git Bash",

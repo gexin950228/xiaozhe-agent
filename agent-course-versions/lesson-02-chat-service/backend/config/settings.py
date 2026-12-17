@@ -16,6 +16,7 @@ DEFAULT_EMBEDDING_BASE_URL = "https://api.siliconflow.cn/v1"
 DEFAULT_EMBEDDING_MODEL = "Qwen/Qwen3-Embedding-4B"
 TOP_K = 2
 RETRIEVAL_SCORE_THRESHOLD = 0.2
+CHAT_MODEL_TIMEOUT_SECONDS = 60
 # 查询改写后仍按向量分数判断回答置信度；0.5 能挡住知识库外问题的弱相关命中。
 LOW_CONFIDENCE_THRESHOLD = 0.5
 NORMALIZATION_RULES: list[tuple[str, str, str]] = [
