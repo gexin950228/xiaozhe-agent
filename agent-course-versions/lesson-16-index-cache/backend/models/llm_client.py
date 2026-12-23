@@ -83,7 +83,7 @@ def generate_stable_rag_answer(messages: list[dict[str, str]]) -> StableRagAnswe
             f"{config.base_url}/chat/completions",
             headers={"Authorization": f"Bearer {config.api_key}", "Content-Type": "application/json"},
             json={"model": config.model, "messages": messages},
-            timeout=12,
+            timeout=60,
         )
         response.raise_for_status()
         payload = response.json()

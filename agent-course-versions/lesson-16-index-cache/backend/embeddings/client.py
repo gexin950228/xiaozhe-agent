@@ -42,7 +42,7 @@ class EmbeddingClient:
         if api_key_is_missing(api_key):
             raise ValueError("OpenAI API key is missing")
         base_url = self.base_url or os.getenv("AGENT_OPENAI_BASE_URL", DEFAULT_EMBEDDING_BASE_URL).rstrip("/")
-        model = self.model or os.getenv("AGENT_OPENAI_MODEL", DEFAULT_EMBEDDING_MODEL)
+        model = self.model or os.getenv("AGENT_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL)
         return api_key or "", base_url, model
 
     def embed(self, text: str) -> list[float]:

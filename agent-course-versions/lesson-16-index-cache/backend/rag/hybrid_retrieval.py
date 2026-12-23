@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import os
+from typing import Any
 from embeddings.client import embed_text
 import math
 from api.schemas import KnowledgeChunk, KnowledgeHit, KnowledgeIndex, RetrievalCacheEntry, RetrievalPlan
@@ -99,7 +100,7 @@ def merge_hybrid_hits(plan: RetrievalPlan, vector_hits: list[KnowledgeHit], keyw
             continue
         sources = list(dict.fromkeys(current.sources + hit.sources))
         matched = list(dict.fromkeys(current.matched_keywords + hit.matched_keywords))
-        merged[chunk_id] =current.model_copy(
+        merged[chunk_id] = current.model_copy(
             update={
                 "vector_score": max(current.vector_score, hit.vector_score),
                 "keyword_score": max(current.keyword_score, hit.keyword_score),
@@ -107,20 +108,66 @@ def merge_hybrid_hits(plan: RetrievalPlan, vector_hits: list[KnowledgeHit], keyw
                 "matched_keywords": matched,
             }
         )
-        final_hits: list[KnowledgeHit] = []
-        for hit in merged.values():
-            if hit.chunk.status == "expired" and "当前" in plan.rewritten_query:
-                continue
-            route_boost  = 0.08 if hit.chunk.topic in plan.allowed_topics else 0
-            freshness_boost = 0.06 if hit.chunk.status == "current" else -0.1
-            score = round(max(0.0, min(1.0, max(hit.vector_score, hit.keyword_score) + route_boost + freshness_boost)), 3)
-            reasons = [f"{source}召回" for source in hit.sources]
-            if route_boost:
-                reasons.append(f"{plan.scene}场景命中过滤中")
-            if hit.chunk.status == "expired":
-                reasons.append("过期知识命中过滤中")
-            final_hits.append(hit.model_copy(update={"score": score, "rerank_reason": reasons}))
-            hit.score = score
-            final_hits.append(hit)
-        merged[chunk_id] = hit
-    return vector_hits + keyword_hits
+    final_hits: list[KnowledgeHit] = []
+    for hit in merged.values():
+        if hit.chunk.status == "expired" and "当前" in plan.rewritten_query:
+            continue
+        route_boost = 0.08 if hit.chunk.topic in plan.allowed_topics else 0
+        freshness_boost = 0.06 if hit.chunk.status == "current" else -0.1
+        score = round(max(0.0, min(1.0, max(hit.vector_score, hit.keyword_score) + route_boost + freshness_boost)), 3)
+        reasons = [f"{source}召回" for source in hit.sources]
+        if route_boost:
+            reasons.append(f"{plan.scene}场景命中过滤中")
+        if hit.chunk.status == "expired":
+            reasons.append("过期知识命中过滤中")
+        final_hits.append(hit.model_copy(update={"score": score, "rerank_reasons": reasons}))
+    return sorted(final_hits, key=lambda hit: hit.score, reverse=True)[:FINAL_TOP_K]
+
+def retrieve_knowledge(plan: RetrievalPlan, index: KnowledgeIndex) -> tuple[list[KnowledgeHit], dict[str, Any]]:
+    """执行带检索缓存的 Hybrid RAG，返回命中结果和调试信息。"""
+    cache_key = cache_key_for(plan, index)
+
+    # 实时业务问题直接短路，不执行知识检索，也不读写缓存
+    if is_realtime_business_query(plan.original_query):
+        policy = cache_policy_for(plan, [])
+        return [], {"cache": {"cache_key": cache_key, "cache_hit": False, **policy}}
+
+    # 缓存命中：用当前计划重新校验缓存证据，校验失败则按未命中处理
+    entry = RAG_RETRIEVAL_CACHE.get(cache_key)
+    if entry is not None:
+        policy = cache_policy_for(plan, entry.hits)
+        if policy["cacheable"]:
+            return entry.hits, {"cache": {"cache_key": cache_key, "cache_hit": True, **policy}}
+        RAG_RETRIEVAL_CACHE.pop(cache_key, None)
+
+    # 未命中：Hybrid RAG -> 缓存策略校验 -> 按策略写缓存
+    vector_hits = vector_retrieve(plan, index)
+    keyword_hits = keyword_retrieve(plan, index)
+    final_hits = merge_hybrid_hits(plan, vector_hits, keyword_hits)
+    policy = cache_policy_for(plan, final_hits)
+    if policy["cacheable"]:
+        RAG_RETRIEVAL_CACHE[cache_key] = RetrievalCacheEntry(
+            index_version=index.version,
+            plan=plan,
+            hits=final_hits,
+            retrieval_debug={"source_scores": {
+                hit.chunk.chunk_id: {"vector": hit.vector_score, "keyword": hit.keyword_score, "final": hit.score, "sources": hit.sources}
+                for hit in final_hits
+            }},
+        )
+    debug = {
+        "cache": {"cache_key": cache_key, "cache_hit": False, **policy},
+        "vector_chunk_ids": [hit.chunk.chunk_id for hit in vector_hits],
+        "keyword_chunk_ids": [hit.chunk.chunk_id for hit in keyword_hits],
+        "source_scores": {
+            hit.chunk.chunk_id: {"vector": hit.vector_score, "keyword": hit.keyword_score, "final": hit.score, "sources": hit.sources}
+            for hit in final_hits
+        },
+    }
+    return final_hits, debug
+
+def is_low_confidence(hits: list[KnowledgeHit]) -> bool:
+    """根据最高分判断本轮是否低置信。"""
+    if not hits:
+        return True
+    return hits[0].score < LOW_CONFIDENCE_THRESHOLD
