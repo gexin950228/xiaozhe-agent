@@ -1,0 +1,11 @@
+#!/bin/sh
+# git pull 合并成功后自动同步课程工作区配置。
+# 本文件通过 `git config core.hooksPath scripts/githooks` 启用（见 scripts/bootstrap_new_machine.py）。
+# 仓库根从脚本自身位置推导（scripts/githooks/../..），不依赖 GIT_DIR 是否为绝对路径。
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+PY="$REPO/agent-course-versions/.venv/Scripts/python.exe"
+if [ -f "$PY" ]; then
+    "$PY" "$REPO/scripts/sync_extra_paths.py" || echo "[hook] sync_extra_paths 失败（不影响 pull）"
+else
+    python "$REPO/scripts/sync_extra_paths.py" || python3 "$REPO/scripts/sync_extra_paths.py" || echo "[hook] sync_extra_paths 失败（不影响 pull）"
+fi

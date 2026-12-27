@@ -14,9 +14,13 @@ env/
 # uv.lock 只在你打算让别人也用 uv 时保留
 
 # 本地编辑器 / 系统
+# 注意：settings.json / code-workspace / pyrightconfig 全部含本机绝对路径，
+# 由 scripts/sync_extra_paths.py 在每台机器本地生成，禁止跨机器同步
 .vscode/*
-!.vscode/settings.json
 !.vscode/extensions.json
+/xiaozhe-agent.code-workspace
+/pyrightconfig.json
+agent-course-versions/lesson-*/backend/pyrightconfig.json
 .idea/
 .DS_Store
 Thumbs.db
