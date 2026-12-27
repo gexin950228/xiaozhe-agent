@@ -46,6 +46,7 @@ class EmbeddingClient:
         api_key = self.api_key or os.getenv("AGENT_OPENAI_API_KEY")
         if api_key_is_missing(api_key):
             raise RuntimeError("AGENT_OPENAI_API_KEY 未配置，无法调用商用 embedding 模型。")
+        assert api_key is not None  # api_key_is_missing 通过后必然非空，仅供类型检查器收窄
 
         base_url = (self.base_url or os.getenv("AGENT_OPENAI_BASE_URL", DEFAULT_EMBEDDING_BASE_URL)).rstrip("/")
         model = self.model or os.getenv("AGENT_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL)

@@ -37,9 +37,9 @@ class ChatRequest(BaseModel):
     debug: bool = True
     runtime_context: dict[str, Any] | None = None
 
-def Citation(BaseModel): 
+class Citation(BaseModel):
     """Citation课程对象，承接课程逐步增长的Agent能力"""
-    citatiion_id: str
+    citation_id: str
     source_title: str
     source_path: str
     chunk_id: str
@@ -56,15 +56,6 @@ class KnowledgeChunk(BaseModel):
     status: KnowledgeStatus
     keywords: list[str]
     text: str
-
-class KnowledgeIndex(BaseModel):
-    """内存中的知识索引快照。"""
-    version: str
-    fingerprint: str
-    chunk_count: int
-    chunks_by_id: dict[str, KnowledgeChunk]
-    inverted_index: dict[str, list[str]]
-
 class KnowledgeIndex(BaseModel):
     """内存中的知识索引快照。"""
     version: str 

@@ -1,0 +1,14 @@
+{
+  "venvPath": "C:\\Users\\gexin\\Desktop\\xiaozhe-agent\\agent-course-versions",
+  "venv": ".venv",
+  "typeCheckingMode": "basic",
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "extraPaths": [
+        ".",
+        "C:\\Users\\gexin\\Desktop\\xiaozhe-agent\\agent-course-versions"
+      ]
+    }
+  ]
+}
