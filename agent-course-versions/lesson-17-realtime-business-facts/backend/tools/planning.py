@@ -29,16 +29,34 @@ def extract_order_id(user_message: str) -> str | None:
     return match.group(0) if match else None
 
 def extract_sku(user_message: str) -> str | None:
-    """把用户提到的商品名或 SKU 映射成商品 SKU。"""
+    """把用户提到的商品名、口语俗称或 SKU 映射成商品 SKU。"""
     upper_message = user_message.upper()
-    for product in product_catalog_from_ecommerce():
+    products = product_catalog_from_ecommerce()
+
+    # 1) SKU 代码或完整商品名直接命中，优先级最高
+    for product in products:
         code = str(product.get("code") or "").upper()
         name = str(product.get("name") or "")
         if code and code in upper_message:
             return code
         if name and name in user_message:
             return code
-    return None
+
+    # 2) 口语表达：忽略空格与词序，按商品名 2-gram 覆盖率选最贴近的商品
+    normalized_message = re.sub(r"\s+", "", user_message)
+    best_code: str | None = None
+    best_score = 0.0
+    for product in products:
+        name = re.sub(r"\s+", "", str(product.get("name") or ""))
+        if len(name) < 2:
+            continue
+        grams = [name[index:index + 2] for index in range(len(name) - 1)]
+        hits = sum(1 for gram in grams if gram in normalized_message)
+        score = hits / len(grams)
+        if hits >= 2 and score > best_score:
+            best_score = score
+            best_code = str(product.get("code") or "").upper()
+    return best_code if best_score >= 0.5 else None
 
 def detect_business_fact_need(request: ChatRequest) -> BusinessFactNeed:
     """判断用户问题是否需要实时业务事实。"""

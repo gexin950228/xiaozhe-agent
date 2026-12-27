@@ -27,7 +27,7 @@ def ecommerce_get(
     ) -> dict[str, Any] | list[Any] | None:
     # 调用小折电商后端只读接口并返回data字段
     response = httpx.get(
-        f"{ecommerce_base_url()}/{path}",
+        f"{ecommerce_base_url()}{path}",
         headers=delegated_service_headers(delegated_user_id),
         timeout=5,
     )
@@ -38,14 +38,14 @@ def ecommerce_get(
     return payload.get("data")
 
 def order_fact_from_ecommerce(target_order_no: str, current_user_id: str) -> tuple[dict[str, Any] | None, bool]:
-    """查询订单事实。"""
+    """查询订单事实，并返回它是否属于当前登录用户。"""
     try:
         order = ecommerce_get(f"/api/orders/{target_order_no}", delegated_user_id=current_user_id)
     except Exception:
-        return None, False
+        return None, True
     if not isinstance(order, dict):
-        return None, False
-    return order, True
+        return None, True
+    return order, str(order.get("userId") or "") == current_user_id
 
 def logistics_fact_from_ecommerce(target_order_no: str, current_user_id: str) -> dict[str, Any] | None:
     """查询订单物流事实。"""
